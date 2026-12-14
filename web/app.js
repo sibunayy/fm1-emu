@@ -47,20 +47,28 @@
   ];
   let items = [];                                       // the page's catalog, as the library lists it
   let shots = {};
+  let blurbs = {};                                      // a sentence or two on each firmware (blurbs.json: from its catalog text)
+  const firstWords = (about) => {                       // a firmware from your own source: the start of its own text
+    const s = (about || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"(])/).slice(0, 2).join(" ");
+    return s.length > 190 ? s.slice(0, 189).replace(/[\s,;:]+\S*$/, "") + "…" : s;
+  };
   const shotOf = (id) => (shots[id]?.v ? `shots/${encodeURIComponent(id)}.webp?v=${shots[id].v}` : null);
   const tagsOf = (f) => { const t = `${f.name} ${f.about || ""}`.toLowerCase(); return KINDS.filter(([, , rx]) => rx.test(t)).map(([k]) => k); };
   async function loadCatalog() {
     try { shots = await (await fetch("shots/shots.json")).json(); } catch { shots = {}; }
+    try { blurbs = await (await fetch("blurbs.json")).json(); } catch { blurbs = {}; }
     let list = [];
     try { list = (await (await fetch("firmwares.json")).json()).firmwares || []; } catch { /* the page says so in its status line */ }
     items = list.filter((f) => !f.untested && !f.byo).map((f) => ({
       key: f.id, name: f.name, author: f.author || "", version: f.version || "", about: f.about || "", tags: tagsOf(f), shot: shotOf(f.id),
+      blurb: blurbs[f.id] || firstWords(f.about),
     }));
-    render();
+    syncDesc();
+    if (open === "library") render();
   }
   const sourceItems = () => sources.flatMap((s) => s.items.map((f) => ({
     key: "src:" + f.package, name: f.name, author: f.author || s.label, version: f.version || "", about: f.about || "", tags: tagsOf(f),
-    shot: null, source: s.label,
+    shot: null, source: s.label, blurb: firstWords(f.about),
   })));
   const allItems = () => [...items, ...sourceItems()];
   const byKey = (k) => allItems().find((i) => i.key === k);
@@ -109,6 +117,7 @@
   function show(name) {
     open = name || null;
     if (open) root.dataset.sheet = open; else delete root.dataset.sheet;
+    if (open === "library") render();
     for (const [k, b] of Object.entries(openers)) b.setAttribute("aria-expanded", String(k === open));
     for (const [k, s] of Object.entries(sheets)) s.inert = k !== open;
   }
@@ -121,6 +130,9 @@
     return body;
   }
   for (const [k, b] of Object.entries(openers)) b.addEventListener("click", () => show(open === k ? null : k));
+  // a bar button lets go of the focus once pressed: the computer keyboard plays the synth again, and
+  // Space (PLAY) does not press the button a second time
+  for (const b of document.querySelectorAll(".appbar button")) b.addEventListener("click", () => { if (b !== $("app-search")) b.blur(); });
   scrim.addEventListener("click", () => show(null));
   addEventListener("keydown", (e) => { if (e.key === "Escape" && open) show(null); });
 
@@ -175,6 +187,18 @@
   function sync() {
     $("app-name").textContent = title.textContent.replace(/^M-VAVE [^·]+·\s*/, "").replace(/\s*\(emulated\)$/, "");
     syncFav();
+    syncDesc();
+  }
+  // the firmware playing, in a sentence or two, under its name
+  function syncDesc() {
+    const k = currentKey(), it = k && byKey(k);
+    const d = it ? it.blurb || "No description in its catalog entry." :
+      k === "local" ? "A firmware file from this device: no description." :
+      k?.startsWith("src:") ? "A firmware from a link: no description." : !items.length ? "" : "No description for this one.";
+    const desc = $("app-desc");
+    desc.textContent = d;
+    desc.hidden = !d;
+    $("app-fw").title = it?.about || d;
   }
   new MutationObserver(sync).observe(title, { childList: true, characterData: true, subtree: true });
 
@@ -208,6 +232,7 @@
     const pic = it.shot ? el("img", { src: it.shot, alt: "", loading: "lazy", decoding: "async", width: 56, height: 56 }) : el("span", { className: "noshot", textContent: "FM-1" });
     const pick = el("button", { type: "button", className: "pick" }, pic,
       el("span", { className: "txt" }, el("b", { textContent: it.name }),
+        el("span", { className: "desc", textContent: it.blurb || "No description." }),
         el("small", { textContent: [it.author, it.version, it.source && `from ${it.source}`].filter(Boolean).join(" · ") })));
     if (currentKey() === it.key) pick.setAttribute("aria-current", "true");
     pick.addEventListener("click", () => play(it.key));
@@ -367,9 +392,8 @@
   // a bookmark of a firmware from your own source opened its link: its theme follows once the page is up
   const pendingTheme = load("pendingTheme", null);
   if (pendingTheme) { keep("pendingTheme", null); setTimeout(() => change(themeSel, pendingTheme), 1500); }
-  fwSel.addEventListener("change", () => { syncFav(); if (open === "library") render(); });
+  fwSel.addEventListener("change", () => { syncFav(); syncDesc(); if (open === "library") render(); });
   show(null);
   sync();
-  render();
   loadCatalog();
 })();

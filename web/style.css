@@ -416,12 +416,18 @@ main.dev { display: grid; gap: 0; padding-top: 0; }
 [data-app] select, [data-app] input { font-size: 16px; }   /* (smaller: Safari zooms in on focus) */
 [data-app] .appbar { display: flex; flex: none; align-items: center; gap: 6px; background: var(--room);
   padding: max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left)); }
-.appname { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
-           padding: 2px 14px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; text-align: left;
+.appname { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px;
+           padding: 3px 14px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; text-align: left;
            font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-.appname b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* line 1: the name, then the status (clock, speed, load) in small type; line 2: what the firmware is, up to two lines */
+.appline { display: flex; align-items: baseline; gap: 10px; max-width: 100%; min-width: 0; }
+.appname b { flex: none; max-width: 60%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .appname b::after { content: " ▾"; color: var(--faint); font-size: 12px; }
-.appname #status { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-weight: 400; }
+.appname #status { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--faint);
+                   font-size: 11.5px; font-weight: 400; }
+#app-desc { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+            color: var(--dim); font-size: 12.5px; font-weight: 400; line-height: 1.3; }
+#app-desc[hidden] { display: none; }
 .appname:active, .appname[aria-expanded="true"] { background: var(--well); border-color: var(--line); }
 .apptools { display: flex; flex: none; gap: 2px; }
 .icon { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none;
@@ -487,6 +493,8 @@ main.dev { display: grid; gap: 0; padding-top: 0; }
 .fwrows .noshot { display: grid; place-items: center; color: var(--faint); font: 700 11px ui-monospace, Menlo, monospace; }
 .fwrows .txt { min-width: 0; display: flex; flex-direction: column; }
 .fwrows .txt b, .fwrows .txt small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fwrows .txt .desc { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+                     color: var(--text); font-size: 13.5px; line-height: 1.3; margin: 1px 0 2px; }
 .fwrows .txt small { color: var(--dim); font-size: 13px; }
 .fwrows .catpick { flex-basis: 100%; padding: 4px 4px 10px 72px; }
 .srcbox { display: grid; gap: 8px; }
@@ -504,4 +512,5 @@ main.dev { display: grid; gap: 0; padding-top: 0; }
 [data-app] .toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { [data-app] .applib, [data-app] .side, [data-app] .toast { transition: none; } }
 /* a phone upright: the bar's buttons get small enough to fit */
-@media (max-width: 480px) { .apptools .icon { width: 40px; } .appname { padding: 2px 8px; } }
+@media (max-width: 480px) { .apptools .icon { width: 40px; } .appname { padding: 2px 8px; }
+                            #app-desc { -webkit-line-clamp: 1; } }

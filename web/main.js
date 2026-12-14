@@ -147,6 +147,7 @@ fitPanel();
 
 let node = null;
 let frame = null;            // the latest LCD + LEDs from the audio thread
+let redraw = true;           // the flat panel needs drawing again (set by what changes it: see draw)
 const down = new Uint8Array(64);           // keys and buttons held (FM-1: matrix ids 0..40; SMK-37: keys 0..36, buttons 37..54)
 const encClicks = new Int32Array(8);
 const turning = new Uint32Array(9);
@@ -161,6 +162,7 @@ function setBoard(b) {
   if (b === board) return;
   board = b;
   ui.panel_board(b);
+  redraw = true;
   W = ui.panel_width();
   H = ui.panel_height();
   canvas.width = W;
@@ -209,6 +211,7 @@ if (themeSel) {
   themeSel.addEventListener("change", () => {
     const i = names.indexOf(themeSel.value);
     if (i >= 0) ui.panel_theme(i);
+    redraw = true;
     store(DEV.key + "theme", themeSel.value);
   });
 }
@@ -561,6 +564,7 @@ function showLcd() {
   const out = recolour ? lcdOut : lcdRaw;
   if (recolour) for (let i = 0; i < out.length; i++) out[i] = recolour[lcdRaw[i]];
   new Uint16Array(ui.memory.buffer, ui.panel_lcd(), 240 * 240).set(out);
+  redraw = true;
   view3d?.lcd(out);
   if (big.hidden) return;
   if (!rgba) {
@@ -580,8 +584,16 @@ bigBtn.addEventListener("click", () => setBig(big.hidden));
 colourSel.addEventListener("change", () => setColours(colourSel.value));
 
 // ---------------------------------------------------------------- drawing
+// The flat panel is drawn again only when something on it changed: a frame from the audio thread
+// (30 a second), a key, a knob, a theme, a new screen. Drawing it (1280x820 in WebAssembly, then
+// a 4 MB upload) on every display refresh, 60 to 144 times a second with nothing new, took the
+// main thread's time from the keys and, on a phone or tablet, the audio thread's from the cores.
 let leds = null;                           // the latest LED levels (the 3D view's)
+const drawn = { down: new Uint8Array(64), enc: new Int32Array(8), turn: new Uint32Array(9), analog: new Uint16Array(23), pot: -1 };
+let panelImg = null;                       // the ImageData over the panel's pixels, while they stay put
+const changed = (now, was) => { for (let i = 0; i < now.length; i++) if (now[i] !== was[i]) { was.set(now); return true; } return false; };
 function draw() {
+  requestAnimationFrame(draw);
   const mem = () => ui.memory.buffer;
   if (frame) {
     if (frame.lcd) {
@@ -590,27 +602,31 @@ function draw() {
       frame.lcd = null;
       showLcd();
     }
-    new Float32Array(mem(), ui.panel_leds(), 41).set(frame.leds);
-    leds = frame.leds;
-    if (frame.pads) for (let p = 0; p < 16; p++) ui.panel_set(5, p, frame.pads[p]);
+    if (frame.fresh) {
+      frame.fresh = false;
+      new Float32Array(mem(), ui.panel_leds(), 41).set(frame.leds);
+      leds = frame.leds;
+      if (frame.pads) for (let p = 0; p < 16; p++) ui.panel_set(5, p, frame.pads[p]);
+      redraw = true;
+    }
   }
-  for (let i = 0; i < 64; i++) ui.panel_set(0, i, down[i]);
-  for (let i = 0; i < 8; i++) ui.panel_set(1, i, encClicks[i]);
-  ui.panel_set(2, 0, pot);
-  for (let i = 0; i < 9; i++) {
-    ui.panel_set(3, i, turning[i]);
-    if (turning[i]) turning[i]--;
-  }
-  if (board === 1) for (let i = 0; i < 23; i++) ui.panel_set(4, i, analog[i]);
+  if (changed(down, drawn.down)) { for (let i = 0; i < 64; i++) ui.panel_set(0, i, down[i]); redraw = true; }
+  if (changed(encClicks, drawn.enc)) { for (let i = 0; i < 8; i++) ui.panel_set(1, i, encClicks[i]); redraw = true; }
+  if (pot !== drawn.pot) { drawn.pot = pot; ui.panel_set(2, 0, pot); redraw = true; }
+  // a knob's glow, fading a step a frame after a turn: drawn each frame until it is gone
+  if (changed(turning, drawn.turn)) { for (let i = 0; i < 9; i++) ui.panel_set(3, i, turning[i]); redraw = true; }
+  for (let i = 0; i < 9; i++) if (turning[i]) turning[i]--;
+  if (board === 1 && changed(analog, drawn.analog)) { for (let i = 0; i < 23; i++) ui.panel_set(4, i, analog[i]); redraw = true; }
   if (view3d) {
     view3d.draw({ down, leds, encClicks, pot });
-    requestAnimationFrame(draw);
     return;
   }
+  if (!redraw) return;
+  redraw = false;
   const p = ui.panel_draw();
-  const img = new ImageData(new Uint8ClampedArray(mem(), p, W * H * 4), W, H);
-  ctx.putImageData(img, 0, 0);
-  requestAnimationFrame(draw);
+  if (!panelImg || panelImg.data.buffer !== mem() || panelImg.data.byteOffset !== p || panelImg.width !== W || panelImg.height !== H)
+    panelImg = new ImageData(new Uint8ClampedArray(mem(), p, W * H * 4), W, H);
+  ctx.putImageData(panelImg, 0, 0);
 }
 requestAnimationFrame(draw);
 
@@ -745,7 +761,7 @@ async function set3d(on) {
   on = on && board === 0;
   btn3d.hidden = board !== 0;
   btn3d.setAttribute("aria-pressed", String(on));
-  if (!on) { view3d?.remove(); view3d = null; return; }
+  if (!on) { view3d?.remove(); view3d = null; redraw = true; return; }
   if (view3d || loading3d) return;          // (shown, or on its way: one view only)
   btn3d.disabled = true;
   try {
@@ -1407,6 +1423,7 @@ function onWorklet(e) {
   }
   // Preserve an update not yet drawn when a status-only message arrives.
   if (!m.lcd && frame?.lcd) m.lcd = frame.lcd;
+  m.fresh = true;
   frame = m;
   perf.add(m);
   const now = performance.now();
