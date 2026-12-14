@@ -174,7 +174,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <script>
 {
 const EMU = '../', SHOTS = '../shots/';
-const FILTERS = [['all','All'],['fav','Saved'],['sloop','SLOOP'],['felucca','Felucca'],['groove','Grooveboxes'],['synth','Synths'],['ambient','Generative'],['sample','Samplers'],['tool','Tools']];
+const FILTERS = [['all','All'],['popular','Popular'],['fav','Saved'],['sloop','SLOOP'],['felucca','Felucca'],['groove','Grooveboxes'],['synth','Synths'],['ambient','Generative'],['sample','Samplers'],['tool','Tools']];
 const TAGN = {groove:'Groovebox',synth:'Synth',ambient:'Generative',sample:'Sampler',tool:'Tool'};
 const PAGE = 60;
 const $ = id => document.getElementById(id);
@@ -206,9 +206,11 @@ function pick(fw, scroll) {
 
 function apply() {
   const q = $('q').value.trim().toLowerCase();
-  list = all.filter(fw => (filter === 'all' || (filter === 'fav' ? favs.has(fw.id) : fw.t.includes(filter) || fw.f.includes(filter)))
+  list = all.filter(fw => (filter === 'all' || filter === 'popular' || (filter === 'fav' ? favs.has(fw.id) : fw.t.includes(filter) || fw.f.includes(filter)))
     && (!q || (fw.n + ' ' + fw.a + ' ' + fw.ab + ' ' + fw.l).toLowerCase().includes(q)));
-  $('count').textContent = `${list.length} of ${all.length} firmwares`;
+  // Popular: the whole list by GitHub stars (counted Dec 14, 2026), forks break ties; ones with no count go last
+  if (filter === 'popular') list = list.slice().sort((a, b) => (b.p ? b.p[0] : -1) - (a.p ? a.p[0] : -1) || (b.p ? b.p[1] : 0) - (a.p ? a.p[1] : 0) || a.n.localeCompare(b.n, undefined, { sensitivity: 'base' }));
+  $('count').textContent = `${list.length} of ${all.length} firmwares` + (filter === 'popular' ? ', most GitHub stars first' : '');
   render();
 }
 
@@ -234,7 +236,7 @@ function render() {
   const g = $('grid');
   g.innerHTML = list.length ? list.slice(0, shown).map(fw => `<button class="card" data-id="${esc(fw.id)}" aria-current="${cur && cur.id === fw.id}">
     <div class="th">${fw.s ? `<img loading="lazy" src="${SHOTS}${esc(fw.id)}.webp" alt="">` : 'No picture'}</div>
-    <b>${esc(fw.n)}</b><small>${esc(fw.a)} · ${esc(fw.v)}</small>${view === 'big' ? `<p class="desc">${esc(blurb(fw.ab))}</p>` : ''}</button>`).join('')
+    <b>${esc(fw.n)}</b><small>${filter === 'popular' ? (fw.p ? `${fw.p[0]} star${fw.p[0] === 1 ? '' : 's'}` : 'No star count') + ' · ' : ''}${esc(fw.a)} · ${esc(fw.v)}</small>${view === 'big' ? `<p class="desc">${esc(blurb(fw.ab))}</p>` : ''}</button>`).join('')
     : `<p class="empty">${filter === 'fav' ? 'Nothing saved yet. Tap Save on a firmware to keep it here.' : 'No firmware matches that search.'}</p>`;
   $('moreb').hidden = list.length <= shown;
 }

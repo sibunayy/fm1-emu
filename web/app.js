@@ -1,6 +1,6 @@
 // The app view: the playable FM-1 filling the screen, for an iPad first (or the page added to the Home
-// Screen). index.html's head script sets <html data-app> unless the full site was picked (?app=0,
-// remembered); style.css lays it out. Over the synth sits one slim bar: the firmware's name (it opens
+// Screen). index.html's head script sets <html data-app> when it was picked (?app=1, the full site's
+// App view link; remembered, ?app=0 goes back); style.css lays it out. Over the synth sits one slim bar: the firmware's name (it opens
 // the library) and small buttons for search, a random firmware, favourite, bookmark, settings and
 // full screen. The library sheet has categories, favourites, bookmarks (a firmware with its clock
 // and theme), categories of your own, and your own firmware sources: a .fwsc link, a firmware list
@@ -48,6 +48,7 @@
   let items = [];                                       // the page's catalog, as the library lists it
   let shots = {};
   let blurbs = {};                                      // a sentence or two on each firmware (blurbs.json: from its catalog text)
+  let pop = {};                                         // popular.json: each firmware's GitHub stars and forks, from one dated snapshot
   const firstWords = (about) => {                       // a firmware from your own source: the start of its own text
     const s = (about || "").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"(])/).slice(0, 2).join(" ");
     return s.length > 190 ? s.slice(0, 189).replace(/[\s,;:]+\S*$/, "") + "…" : s;
@@ -57,11 +58,12 @@
   async function loadCatalog() {
     try { shots = await (await fetch("shots/shots.json")).json(); } catch { shots = {}; }
     try { blurbs = await (await fetch("blurbs.json")).json(); } catch { blurbs = {}; }
+    try { pop = (await (await fetch("popular.json")).json()).stars || {}; } catch { pop = {}; }
     let list = [];
     try { list = (await (await fetch("firmwares.json")).json()).firmwares || []; } catch { /* the page says so in its status line */ }
     items = list.filter((f) => !f.untested && !f.byo).map((f) => ({
       key: f.id, name: f.name, author: f.author || "", version: f.version || "", about: f.about || "", tags: tagsOf(f), shot: shotOf(f.id),
-      blurb: blurbs[f.id] || firstWords(f.about),
+      blurb: blurbs[f.id] || firstWords(f.about), stars: pop[f.id]?.[0] ?? null, forks: pop[f.id]?.[1] ?? 0,
     }));
     syncDesc();
     if (open === "library") render();
@@ -233,7 +235,8 @@
     const pick = el("button", { type: "button", className: "pick" }, pic,
       el("span", { className: "txt" }, el("b", { textContent: it.name }),
         el("span", { className: "desc", textContent: it.blurb || "No description." }),
-        el("small", { textContent: [it.author, it.version, it.source && `from ${it.source}`].filter(Boolean).join(" · ") })));
+        el("small", { textContent: [tab === "popular" && (it.stars == null ? "no star count" : `${it.stars} star${it.stars === 1 ? "" : "s"}`),
+          it.author, it.version, it.source && `from ${it.source}`].filter(Boolean).join(" · ") })));
     if (currentKey() === it.key) pick.setAttribute("aria-current", "true");
     pick.addEventListener("click", () => play(it.key));
     const star = iconButton(STAR, `Favourite ${it.name}`, favs.has(it.key));
@@ -283,7 +286,7 @@
   const note = (text) => el("li", { className: "empty", textContent: text });
   function render() {
     if (tab.startsWith("cat:") && !cats[tab.slice(4)]) tab = "all";
-    chips.replaceChildren(chip("all", "All"), chip("favs", `★ Favourites${favs.size ? ` ${favs.size}` : ""}`),
+    chips.replaceChildren(chip("all", "All"), chip("popular", "Popular"), chip("favs", `★ Favourites${favs.size ? ` ${favs.size}` : ""}`),
       chip("marks", `Bookmarks${marks.length ? ` ${marks.length}` : ""}`),
       ...KINDS.map(([k, label]) => chip("kind:" + k, label)),
       ...Object.keys(cats).map((c) => chip("cat:" + c, c)),
@@ -295,7 +298,10 @@
     }
     let pool = allItems(), empty = "Nothing matches.";
     if (tab === "favs") { pool = pool.filter((i) => favs.has(i.key)); empty = "No favourites yet. Tap a star to add one."; }
-    else if (tab.startsWith("kind:")) pool = pool.filter((i) => i.tags.includes(tab.slice(5)));
+    else if (tab === "popular") {                       // the whole catalog, most GitHub stars first; ones with no count go last
+      pool = items.slice().sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1) || b.forks - a.forks || a.name.localeCompare(b.name));
+      extra.append(el("p", { className: "dim", textContent: "Sorted by GitHub stars, counted Dec 14, 2026. Firmwares with no count are at the end." }));
+    } else if (tab.startsWith("kind:")) pool = pool.filter((i) => i.tags.includes(tab.slice(5)));
     else if (tab.startsWith("cat:")) {
       const name = tab.slice(4);
       pool = pool.filter((i) => cats[name].includes(i.key));
