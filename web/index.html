@@ -24,9 +24,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>
-// ?embed=1: the device and its controls only. Otherwise the app view (app.js, style.css) on a touch
-// screen at least 600 px across, with ?app=1, or as a Home Screen app; ?app=0 is the full site,
-// and either is remembered.
+// ?embed=1: the device and its controls only. Otherwise the app view (app.js, style.css): the playable
+// FM-1 full screen, unless ?app=0 picked the full site (remembered; ?app=1 picks the app view again).
 (() => {
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get("embed") === "1") { root.setAttribute("data-embed", ""); return; }
@@ -35,19 +34,25 @@
   const asked = q.get("app");
   if (asked === "1" || asked === "0") { pick = asked; try { localStorage.setItem("fm1.app", asked); } catch { /* private mode */ } }
   const homeScreen = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  const tablet = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) >= 600;
-  if (homeScreen || pick === "1" || (pick !== "0" && tablet)) root.setAttribute("data-app", "");
+  if (homeScreen || pick !== "0") root.setAttribute("data-app", "");
 })();
 </script>
 </head>
 <body>
-<!-- the app view's bar (app.js): the two sheets, the firmware that runs, the way back to the full site -->
+<!-- the app view's bar (app.js): the firmware that runs (it opens the library) and small buttons -->
 <nav class="appbar app-only" aria-label="Player">
-  <button type="button" class="appbtn" id="app-fw" aria-controls="firmwares" aria-expanded="false">Firmwares</button>
-  <p class="appname" id="app-name">FM-1</p>
-  <button type="button" class="appbtn" id="app-side" aria-controls="side" aria-expanded="false">Settings</button>
-  <a class="appbtn quiet" id="app-site" href="?app=0">Full site</a>
+  <button type="button" class="appname" id="app-fw" aria-controls="library" aria-expanded="false"><b id="app-name">FM-1</b><span id="app-status"></span></button>
+  <div class="apptools">
+    <button type="button" class="icon" id="app-search" aria-label="Search the firmwares"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
+    <button type="button" class="icon" id="app-random" aria-label="A random firmware"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7h3c2.5 0 4 1.5 5.5 5s3 5 5.5 5h3M3.5 17h3c1.3 0 2.3-.4 3.1-1.2M13.9 8.2c.8-.8 1.8-1.2 3.1-1.2h3M18 4.5L20.5 7 18 9.5M18 14.5l2.5 2.5-2.5 2.5"/></svg></button>
+    <button type="button" class="icon" id="app-fav" aria-pressed="false" aria-label="Favourite this firmware"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+    <button type="button" class="icon" id="app-mark" aria-label="Bookmark this firmware with its clock and theme"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10a1 1 0 011 1v16l-6-4-6 4v-16a1 1 0 011-1z"/></svg></button>
+    <button type="button" class="icon" id="app-side" aria-controls="side" aria-expanded="false" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+    <button type="button" class="icon" id="app-full" aria-pressed="false" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
 </nav>
+<!-- the app view's library (app.js builds it) -->
+<section class="applib app-only" id="library" aria-label="Firmware library"></section>
 <header class="site">
   <div class="wrap">
     <a class="brand" href="./"><span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 11C4 3 6 3 8 8s4 5 6-3"/></svg></span><span class="wordmark"><b>fm1-emu</b><small>the M-VAVE FM-1 and SMK-37, emulated</small></span></a>
