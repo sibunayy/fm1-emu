@@ -24,10 +24,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>
+// The site's front page is FM1 Lab (lab/): the bare address, with no ?query or #section, goes there.
+// Its Play buttons come back with ?fw=..., and the emulator keeps a query in the address from then on.
 // ?embed=1: the device and its controls only. Otherwise the full site, unless the app view (app.js,
 // style.css: the playable FM-1 full screen) was picked with ?app=1 (the App view link; remembered,
 // and ?app=0 picks the full site again).
 (() => {
+  if (!location.search && !location.hash) { location.replace("lab/"); return; }
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get("embed") === "1") { root.setAttribute("data-embed", ""); return; }
   let pick = null;

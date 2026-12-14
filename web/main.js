@@ -450,7 +450,7 @@ function showFirmware() {
   const full = new URLSearchParams(fw.id === "local" ? "" : { fw: fw.id });
   if (fw.link) for (const k of ["package", "name"]) if (q.has(k)) full.set(k, q.get(k));
   if (tryOut) for (const k of ["flash", "script"]) if (q.has(k)) full.set(k, q.get(k));
-  document.getElementById("fullpage").href = `./${String(full) ? `?${full}` : ""}`;
+  document.getElementById("fullpage").href = `./?${String(full) || "app=0"}`;   // the bare address is FM1 Lab
 }
 showFirmware();
 
