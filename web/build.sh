@@ -38,6 +38,9 @@ cp web/style.css web/main.js web/persistence.js web/tryout.js web/worklet.js web
 # the developer page: no script, its own copy of the stylesheet
 mkdir -p "$OUT/dev"
 cp web/dev/index.html web/style.css "$OUT/dev/"
+# FM1 Lab: the firmware library page; it uses the main page's screen pictures (../shots/)
+mkdir -p "$OUT/lab"
+cp web/lab/index.html web/lab/firmwares.json "$OUT/lab/"
 # the headline font, and the pictures of each catalog's screens (tools/firmware_shots.py), beside each page
 for d in "$OUT" "$OUT/smk37" "$OUT/dev"; do mkdir -p "$d/fonts" && cp web/fonts/* "$d/fonts/"; done
 [ -d web/shots ] && cp -R web/shots "$OUT/"
@@ -49,7 +52,7 @@ if command -v node >/dev/null; then
   # every file the pages load under this build's name, so a browser's cached copy of one file is
   # never run with another build's (GitHub Pages lets each be kept 10 minutes): the commit, or
   # the time for a build outside git
-  node web/stamp.mjs "$(git rev-parse --short HEAD 2>/dev/null || date +%s)" "$OUT" "$OUT/smk37" "$OUT/dev"
+  node web/stamp.mjs "$(git rev-parse --short HEAD 2>/dev/null || date +%s)" "$OUT" "$OUT/smk37" "$OUT/dev" "$OUT/lab"
 else
   echo "warning: no node; the pages keep the release blocks committed in web/index.html, unstamped" >&2
 fi
