@@ -404,63 +404,104 @@ main.dev { display: grid; gap: 0; padding-top: 0; }
 @media (max-width: 760px) { .devsec { padding-block: 36px; } .term { font-size: 12.5px; padding: 14px; } }
 
 /* ---------------------------------------------------------------- the app view (<html data-app>: index.html's head script, app.js)
-   the synth fills the screen under a bar of four buttons; the firmwares and the settings slide up as sheets.
-   Touch targets 44 px at least, the notch and the home bar kept clear (viewport-fit=cover). */
-.app-only, .sheet-bar, .scrim { display: none; }
+   the playable synth fills the screen under one slim bar: the firmware's name (it opens the library) and small
+   icon buttons. The library and the settings slide up as sheets. Touch targets 44 px, the notch and the home
+   bar kept clear (viewport-fit=cover). */
+.app-only, .sheet-bar, .scrim, .toast { display: none; }
 [data-app], [data-app] body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 [data-app] body { display: flex; flex-direction: column; height: 100dvh; touch-action: manipulation;
                   -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
-[data-app] header.site, [data-app] .hero, [data-app] .release, [data-app] .guide, [data-app] footer.site,
-[data-app] #title, [data-app] .rotate, [data-app] .hint .more, [data-app] #h-fw, [data-app] #h-fw + p { display: none; }
+[data-app] header.site, [data-app] .hero, [data-app] .release, [data-app] .library, [data-app] .guide, [data-app] footer.site,
+[data-app] .deck-head, [data-app] .rotate, [data-app] .hint { display: none; }
 [data-app] select, [data-app] input { font-size: 16px; }   /* (smaller: Safari zooms in on focus) */
-[data-app] .appbar { display: flex; flex: none; align-items: center; gap: 8px;
-  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
-  background: var(--bar); border-bottom: 1px solid var(--rule); }
-.appbtn { min-height: 44px; min-width: 44px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center;
-          border: 1px solid var(--line); border-radius: 999px; background: var(--well); color: var(--ink); text-decoration: none;
-          font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; cursor: pointer; }
-.appbtn:active { background: var(--line); }
-.appbtn[aria-expanded="true"] { background: var(--ink); border-color: var(--ink); color: var(--room); }
-.appbtn.quiet { border-color: transparent; background: none; color: var(--dim); padding: 0 10px; }
-@media (display-mode: standalone) { #app-site { display: none; } }
-.appname { flex: 1; min-width: 0; margin: 0; text-align: center; font-weight: 600; font-size: 16px;
-           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-app] .appbar { display: flex; flex: none; align-items: center; gap: 6px; background: var(--room);
+  padding: max(4px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left)); }
+.appname { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+           padding: 2px 14px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; text-align: left;
+           font: 600 15px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+.appname b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.appname b::after { content: " ▾"; color: var(--faint); font-size: 12px; }
+.appname #status { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11.5px; font-weight: 400; }
+.appname:active, .appname[aria-expanded="true"] { background: var(--well); border-color: var(--line); }
+.apptools { display: flex; flex: none; gap: 2px; }
+.icon { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none;
+        color: var(--dim); cursor: pointer; }
+.icon:active { background: var(--well); color: var(--ink); }
+.icon[aria-pressed="true"], .icon[aria-expanded="true"] { color: var(--amber); }
+.icon[aria-pressed="true"] svg path { fill: currentColor; }
+#app-full[aria-pressed="true"] svg path, #app-side svg path { fill: none; }
+.icon[disabled] { opacity: .35; }
+.icon[hidden] { display: none; }
+.icon.small { width: 44px; height: 44px; flex: none; }
 [data-app] main { flex: 1; min-height: 0; width: 100%; max-width: none; display: block; overflow: hidden;
-  padding: 10px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  padding: 0 max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
 [data-app] .player { height: 100%; display: block; }
-[data-app] .deck { height: 100%; display: flex; flex-direction: column; gap: 8px; }
-[data-app] .deck-head { justify-content: center; }
-[data-app] .view { justify-content: center; }
-[data-app] .view button, [data-app] .view select { min-height: 44px; }
-[data-app] .hint { justify-content: center; text-align: center; margin: 0; }
+[data-app] .deck { height: 100%; display: flex; flex-direction: column; gap: 6px; }
 [data-app] #big { flex: none; width: auto; max-width: 100%; max-height: 32dvh; }
-/* the panel as large as the stage allows at its own shape (--aspect: main.js) */
-[data-app] .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 10px;
-                    container-type: size; }
+/* the panel as large as the room allows at its own shape (--aspect: main.js) */
+[data-app] .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0;
+                    border: 0; background: none; box-shadow: none; container-type: size; }
 [data-app] .stage #panel { width: min(100cqw, 100cqh * var(--aspect, 1.56)); height: auto; max-width: none; margin: 0; }
-@media (orientation: landscape) and (max-height: 560px) {
-  [data-app] .view, [data-app] .hint, [data-app] .deck-head { display: none; }
-  [data-app] main { padding-top: 4px; }
-  [data-app] .stage { padding: 0; }
-}
-/* the sheets: the firmware library and the settings column, from the bottom of the screen */
-[data-app] .library, [data-app] .side {
-  position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; margin: 0 auto; max-height: 88dvh; max-width: none;
+/* the sheets: the library and the settings, from the bottom of the screen */
+[data-app] .applib, [data-app] .side {
+  position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; margin: 0 auto; height: 88dvh; max-width: none;
   display: flex; flex-direction: column; overflow: hidden;
   padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   background: var(--room); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0;
   box-shadow: 0 -24px 60px rgba(0, 0, 0, .6); transform: translateY(105%); visibility: hidden;
   transition: transform .28s ease, visibility 0s linear .28s; }
-[data-app] .side { width: min(100%, 560px); }
-[data-app][data-sheet="firmwares"] .library, [data-app][data-sheet="side"] .side { transform: none; visibility: visible;
+[data-app] .applib { width: min(100%, 760px); }
+[data-app] .side { width: min(100%, 560px); height: auto; max-height: 88dvh; }
+[data-app][data-sheet="library"] .applib, [data-app][data-sheet="side"] .side { transform: none; visibility: visible;
   transition: transform .28s ease; }
 [data-app] .sheet-bar { display: flex; flex: none; align-items: center; justify-content: space-between;
   padding: 14px 0 10px; font-size: 18px; font-weight: 700; }
 [data-app] .sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   display: flex; flex-direction: column; gap: 12px; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
-.sheet-done { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--amber); color: #2a1a03;
+.sheet-done { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--amber); color: #2a1a03; flex: none;
               font: 600 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; cursor: pointer; }
-[data-app] .library .cards button { min-height: 44px; min-width: 64px; }
-[data-app] .box button, [data-app] .box .file, [data-app] .box select { min-height: 44px; }
+.sheet-done[disabled] { opacity: .6; }
+[data-app] .box button, [data-app] .box .file, [data-app] .box select, [data-app] .view button { min-height: 44px; }
+[data-app] .side .view { justify-content: flex-start; }
+[data-app] .toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text); font-size: 15px; }
+[data-app] .toggle input { width: 22px; height: 22px; accent-color: var(--amber); }
+[data-app] .full-site { display: flex; align-items: center; min-height: 44px; font-size: 15px; }
+/* the library: a search, a row of chips (kinds, favourites, bookmarks, your categories, your sources), the rows */
+[data-app] .applib .finder input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--well); color: var(--ink); }
+.chips, .catpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--well); color: var(--text);
+        font: 500 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; cursor: pointer; white-space: nowrap; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--room); }
+.chip.add { border-style: dashed; color: var(--amber); background: none; }
+.chip.danger { color: #ff8f7a; background: none; }
+.extra:empty { display: none; }
+.fwrows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.fwrows li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-radius: 14px; }
+.fwrows li.empty { padding: 18px 4px; color: var(--dim); }
+.fwrows .pick { flex: 1 1 0; min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 4px; border: 0; border-radius: 12px;
+                background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.fwrows .pick:active { background: var(--well); }
+.fwrows .pick[aria-current] { background: rgba(242, 163, 58, .12); }
+.fwrows .pick img, .fwrows .noshot { width: 56px; height: 56px; flex: none; border-radius: 8px; background: #0d0e0f; object-fit: cover; }
+.fwrows .noshot { display: grid; place-items: center; color: var(--faint); font: 700 11px ui-monospace, Menlo, monospace; }
+.fwrows .txt { min-width: 0; display: flex; flex-direction: column; }
+.fwrows .txt b, .fwrows .txt small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fwrows .txt small { color: var(--dim); font-size: 13px; }
+.fwrows .catpick { flex-basis: 100%; padding: 4px 4px 10px 72px; }
+.srcbox { display: grid; gap: 8px; }
+.srcadd { display: flex; gap: 8px; }
+.srcadd input { flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--well); color: var(--ink); }
+.srcbox p { margin: 0; font-size: 13px; }
+.srcbox p.err { color: #ff8f7a; }
+.src { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--rule); }
+.src > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src small { color: var(--dim); }
 [data-app][data-sheet] .scrim { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, .5); }
-@media (prefers-reduced-motion: reduce) { [data-app] .library, [data-app] .side { transition: none; } }
+[data-app] .toast { display: block; position: fixed; z-index: 30; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+  padding: 10px 18px; border-radius: 999px; background: var(--ink); color: var(--room); font-weight: 600; font-size: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+[data-app] .toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { [data-app] .applib, [data-app] .side, [data-app] .toast { transition: none; } }
+/* a phone upright: the bar's buttons get small enough to fit */
+@media (max-width: 480px) { .apptools .icon { width: 40px; } .appname { padding: 2px 8px; } }
