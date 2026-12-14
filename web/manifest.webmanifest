@@ -1,0 +1,15 @@
+{
+  "name": "FM-1 Emulator",
+  "short_name": "FM-1",
+  "description": "The M-VAVE FM-1 pocket synth, emulated, running the community firmwares.",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#18191b",
+  "theme_color": "#18191b",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
